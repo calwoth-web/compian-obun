@@ -1,0 +1,26 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build -A x64
+      - run: cmake --build build --config Release
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Launch check
+        shell: pwsh
+        run: |
+          $p = Start-Process build/Release/RobRunCompanion.exe -PassThru
+          Start-Sleep 5
+          if ($p.HasExited) { throw "App exited on launch" }
+          Stop-Process $p
+      - name: Package
+        shell: pwsh
+        run: |
+          mkdir dist
+          Copy-Item build/Release/RobRunCompanion.exe, README.txt dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RRCompanion-Windows
+          path: dist
